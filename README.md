@@ -14,6 +14,24 @@ than usual because most of its value is the convention, not the code —
 | `IdRegistry.cs` | `IdRegistry<[MustBeVariant] T> : Node where T : Resource` — the abstract autoload base that teaches the wiring convention. |
 | `Log.cs` | Minimal `GD.Print`/`PushWarning`/`PushError` shim, tagged `[RegistryKit]`. |
 
+## Install
+
+The repository is private, so whoever installs it needs access to
+`repo.billbert.co`.
+
+As a submodule, if you want `git pull` to bring updates:
+
+```bash
+git submodule add git@repo.billbert.co:yalt/RegistryKit.git addons/RegistryKit
+```
+
+Or copy the folder into `res://addons/RegistryKit/`. There is no build step and no
+dependencies, so a plain copy works exactly as well and is easier to edit in
+place — which the porting caveats below assume you may want to.
+
+If you already committed the folder inline, `git rm -r --cached addons/RegistryKit`
+first; `git submodule add` refuses a path that is already in the index.
+
 ## The two-lookup discipline
 
 `RegistryIndex<T>` deliberately exposes two different lookups instead of one:
