@@ -21,7 +21,25 @@ public abstract partial class IdRegistry<[MustBeVariant] T> : Node where T : Res
 {
     [Export] public Godot.Collections.Array<T> Items { get; set; } = new();
 
-    private RegistryIndex<T> _index = null!;
+    private readonly RegistryIndex<T> _index;
+
+    /// <summary>
+    /// Built here, not in <see cref="_Ready"/>, so <c>_index</c> is never null: an
+    /// autoload registered earlier in <c>[autoload]</c> order that queries this
+    /// registry from its own <c>_Ready()</c> gets a defined empty-registry answer
+    /// (<see cref="Count"/> is 0, <see cref="Get"/> returns null) instead of a
+    /// <see cref="System.NullReferenceException"/>.
+    /// <c>GetType().Name</c> can't live in a field initializer — the compiler
+    /// rejects any instance-member access there with CS0236, since a field
+    /// initializer runs before <c>this</c> is considered usable — so it is read
+    /// here instead. That's safe this early: <c>GetType()</c> is non-virtual and
+    /// always resolves to the exact runtime (subclass) type from the moment the
+    /// object is allocated, regardless of how far construction has progressed.
+    /// </summary>
+    protected IdRegistry()
+    {
+        _index = new RegistryIndex<T>(GetType().Name);
+    }
 
     /// <summary>How to read an item's id. The one thing a subclass must supply.</summary>
     protected abstract string IdOf(T item);
@@ -37,15 +55,31 @@ public abstract partial class IdRegistry<[MustBeVariant] T> : Node where T : Res
 
     public override void _Ready()
     {
-        _index = new RegistryIndex<T>(GetType().Name);
         Rebuild();
     }
 
-    /// <summary>Re-indexes from <see cref="Items"/>. Call after mutating it at runtime.</summary>
+    /// <summary>
+    /// Re-indexes from <see cref="Items"/>. Call after mutating it at runtime.
+    /// Safe to call before <see cref="_Ready"/> — <c>_index</c> exists from
+    /// construction and <c>Items</c> defaults to an empty (never-null) array, so an
+    /// early call just produces a (logged) empty registry rather than throwing.
+    /// </summary>
     public void Rebuild()
     {
         var list = new List<T>();
         foreach (T item in Items) if (item != null) list.Add(item);
         _index.Rebuild(list, IdOf);
+
+        // The catalog's stated reason for avoiding a generic Node base was fear of a
+        // serialization break silently emptying a registry. This is the diagnostic
+        // that surfaces exactly that failure in a real game (not just this demo's
+        // harness assertions). Zero items is almost always a broken/forgotten .tscn
+        // wiring, not an intentional steady state, so it logs at Warning rather than
+        // Info — loud enough to notice, not so loud it looks like a crash.
+        var name = GetType().Name;
+        if (_index.Count == 0)
+            Log.Warning(name, $"{name}: indexed 0 items from Items — check the .tscn's exported array wiring");
+        else
+            Log.Info(name, $"{name}: indexed {_index.Count} item(s)");
     }
 }

@@ -12,6 +12,17 @@ namespace RegistryKit;
 /// the autoload <c>Instance</c>, and the snake_case GDScript API byte-for-byte intact
 /// while centralizing the duplicated dictionary build + lookup logic.
 ///
+/// <b>Superseded for Godot 4.6, verified rather than assumed:</b> this module's own
+/// <see cref="IdRegistry{T}"/> IS a generic <c>Node</c> base, and it works — the
+/// source generator's actual objection was narrower than "does not reliably
+/// support," namely <c>GD0302</c> on an unconstrained type parameter used in an
+/// <c>[Export] Array&lt;T&gt;</c> field. Adding <c>[MustBeVariant]</c> to the type
+/// parameter resolved it completely. See <c>IdRegistry.cs</c>'s remarks and
+/// <c>RegistryKit/README.md</c>'s "Why composition, not inheritance" section for the
+/// before/after. This class still composes rather than inherits — that choice is
+/// about keeping the dangerous <c>[Export]</c> surface in a thin, replaceable shell,
+/// not about the generic-base claim above, which no longer holds unqualified.
+///
 /// Per the static-first-dispatch policy it offers two lookups: <see cref="Get"/>
 /// (logs + returns null — for ids that may legitimately be absent, e.g. from UI or
 /// network input) and <see cref="Require"/> (throws — for ids that must exist, where a
