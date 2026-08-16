@@ -8,11 +8,14 @@ namespace RegistryKit;
 /// and wire an [Export] array of authored resources in the subclass's .tscn.
 /// </summary>
 /// <remarks>
-/// Composition over inheritance for the index itself is deliberate: Godot's C#
-/// source generator does not reliably support generic Node bases, and a
-/// serialization break there would silently empty a registry rather than fail
-/// loudly. This class is a non-generic-facing Node that OWNS a
-/// RegistryIndex&lt;T&gt; rather than being one.
+/// This class OWNS a <see cref="RegistryIndex{T}"/> rather than deriving from it —
+/// composition for the lookup/collision logic, even though this class itself is a
+/// generic Node base. That split matters because a generic Node base is exactly what
+/// sundering's own registries deliberately avoided, on the theory that Godot's C#
+/// source generator does not reliably support one. Verified directly here: it DOES
+/// work, but only once the type parameter carries <c>[MustBeVariant]</c> — see the
+/// declaration below and RegistryKit/README.md's "Why composition, not inheritance"
+/// section for what failed without it and what fixed it.
 /// </remarks>
 public abstract partial class IdRegistry<[MustBeVariant] T> : Node where T : Resource
 {
