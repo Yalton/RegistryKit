@@ -55,6 +55,7 @@ public abstract partial class IdRegistry<[MustBeVariant] T> : Node where T : Res
 
     public override void _Ready()
     {
+        KitLive.Announce();
         Rebuild();
     }
 

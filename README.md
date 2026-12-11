@@ -13,24 +13,51 @@ than usual because most of its value is the convention, not the code —
 | `RegistryIndex.cs` | `RegistryIndex<T> where T : class` — the id→item dictionary and its lookup discipline. Composed, not inherited from. |
 | `IdRegistry.cs` | `IdRegistry<[MustBeVariant] T> : Node where T : Resource` — the abstract autoload base that teaches the wiring convention. |
 | `Log.cs` | Minimal `GD.Print`/`PushWarning`/`PushError` shim, tagged `[RegistryKit]`. |
+| `KitLive.cs` | Prints the `[RegistryKit] live` marker once per process. |
 
 ## Install
 
-The repository is private, so whoever installs it needs access to
-`repo.billbert.co`.
-
-As a submodule, if you want `git pull` to bring updates:
-
 ```bash
-git submodule add git@repo.billbert.co:yalt/RegistryKit.git addons/RegistryKit
+git submodule add git@repo.billbert.co:artifactory/RegistryKit.git addons/RegistryKit
 ```
 
-Or copy the folder into `res://addons/RegistryKit/`. There is no build step and no
-dependencies, so a plain copy works exactly as well and is easier to edit in
-place — which the porting caveats below assume you may want to.
+Submodule only: do not copy or edit the kit's files. If you already committed the
+folder inline, `git rm -r --cached addons/RegistryKit` first; `git submodule add`
+refuses a path that is already in the index.
 
-If you already committed the folder inline, `git rm -r --cached addons/RegistryKit`
-first; `git submodule add` refuses a path that is already in the index.
+## Wiring
+
+Subclass `IdRegistry<T>` for each content type, author a `.tscn` for it with the
+`.tres` files in its `Items` array (see the wiring convention above), and
+register that scene as an autoload:
+
+```ini
+[autoload]
+WeaponRegistry="*res://weapon_registry.tscn"
+```
+
+```csharp
+using Godot;
+using RegistryKit;
+
+[GlobalClass]
+public partial class Weapon : Resource
+{
+    [Export] public string Id { get; set; } = "";
+}
+
+public partial class WeaponRegistry : IdRegistry<Weapon>
+{
+    // The registry's _Ready prints "[RegistryKit] live" once, then indexes Items.
+    protected override string IdOf(Weapon item) => item.Id;
+}
+```
+
+Look content up by id from anywhere with
+`GetNode<WeaponRegistry>("/root/WeaponRegistry").Require("rifle")`.
+
+Running the game prints `[RegistryKit] live` once, when the first registry
+becomes ready or the first `RegistryIndex` is created.
 
 ## The two-lookup discipline
 

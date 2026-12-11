@@ -33,7 +33,11 @@ public sealed class RegistryIndex<T> where T : class
     private readonly Dictionary<string, T> _byId = new();
     private readonly string _moduleName;
 
-    public RegistryIndex(string moduleName) => _moduleName = moduleName;
+    public RegistryIndex(string moduleName)
+    {
+        KitLive.Announce();
+        _moduleName = moduleName;
+    }
 
     public int Count => _byId.Count;
 

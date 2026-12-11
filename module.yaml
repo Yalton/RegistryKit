@@ -1,0 +1,20 @@
+name: RegistryKit
+ecosystem: godot-csharp
+version: 0.1.0
+summary: "Id-keyed content registries authored as .tres resources in a scene autoload."
+replaces:
+  - "a database of items, weapons or perks looked up by id"
+  - "loading authored .tres content into a lookup table"
+  - "failing loudly on a typo'd content id"
+  - "duplicate id detection in content data"
+install: "git submodule add git@repo.billbert.co:artifactory/RegistryKit.git addons/RegistryKit"
+setup:
+  - "project.godot [autoload]: <Name>Registry=\"*res://<name>_registry.tscn\" (one per IdRegistry subclass)"
+entry:
+  - "IdRegistry"
+  - "IdRegistry.Require"
+  - "RegistryIndex"
+liveness: "[RegistryKit] live"
+docs: README.md
+example: README.md#wiring
+test: "godot --headless --path ../RegistryKit.demo -- --smoke"
